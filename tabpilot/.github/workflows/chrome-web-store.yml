@@ -1,0 +1,155 @@
+name: Chrome Web Store
+
+# Manual only. Default is "dry-run": every check runs and the verified ZIP is
+# uploaded as a workflow artifact, but nothing is sent to Google.
+# "upload" sends the ZIP as a draft; "publish" uploads and submits the draft for
+# review. Both require approval in the protected "chrome-web-store" environment
+# and the CWS_* credentials configured as secrets. See docs/CHROME_WEB_STORE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run verifies and packages only; upload sends a draft; publish uploads and submits for review'
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - upload
+          - publish
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Verify and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read package version
+        id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Check version consistency
+        run: npm run version:check
+
+      - name: Check Chrome Web Store assets
+        run: npm run check:store
+
+      - name: Typecheck and build production extension
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Verify production build contents
+        run: npm run check:dist
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run real-browser end-to-end test
+        run: npm run e2e
+        env:
+          CI: 'true'
+
+      - name: Package and verify release ZIP
+        run: npm run package
+
+      - name: Verify checksum file
+        run: cd release && sha256sum -c SHA256SUMS.txt
+
+      - name: Dry-run summary
+        if: inputs.mode == 'dry-run'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "### Chrome Web Store dry run"
+            echo ""
+            echo "- Verified and packaged TabPilot ${VERSION}; the ZIP and checksums are attached to this workflow run."
+            echo "- Nothing was uploaded to Google. Re-run with mode \`upload\` or \`publish\` to deploy (requires \`chrome-web-store\` environment approval)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload packaged ZIP for the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabpilot-cws-${{ github.sha }}
+          path: |
+            release/*.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Chrome Web Store deploy (${{ inputs.mode }})
+    needs: prepare
+    if: ${{ inputs.mode != 'dry-run' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: chrome-web-store
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install script dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download packaged ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: tabpilot-cws-${{ github.sha }}
+          path: release
+
+      - name: Verify checksum
+        run: cd release && sha256sum -c SHA256SUMS.txt
+
+      - name: Deploy to Chrome Web Store
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISH_TARGET: ${{ vars.CWS_PUBLISH_TARGET }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "publish" ]; then
+            node scripts/cws.mjs --upload --publish
+          elif [ "$MODE" = "upload" ]; then
+            node scripts/cws.mjs --upload
+          else
+            echo "::error::Unexpected deploy mode: ${MODE}"
+            exit 1
+          fi

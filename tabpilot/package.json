@@ -1,0 +1,58 @@
+{
+  "name": "tabpilot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Save windows as workspaces, restore them later, and close duplicate tabs. Local-only.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "node e2e/smoke.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
+    "check:store": "node scripts/check-store-assets.mjs",
+    "package": "node scripts/package-release.mjs",
+    "version:check": "node scripts/version.mjs check",
+    "version:bump": "node scripts/version.mjs bump",
+    "release:notes": "node scripts/release-notes.mjs",
+    "store:assets": "node scripts/make-store-assets.mjs",
+    "cws": "node scripts/cws.mjs",
+    "cws:upload": "node scripts/cws.mjs --upload",
+    "cws:publish": "node scripts/cws.mjs --upload --publish",
+    "verify": "npm run lint && npm run version:check && npm run check:store && npm run build && npm run test && npm run check:dist && npm run e2e",
+    "release:prepare": "npm run verify && npm run package",
+    "icons": "node scripts/make-icons.mjs",
+    "clean": "node -e \"const fs=require('fs'); for (const d of ['dist','release']) fs.rmSync(d,{recursive:true,force:true});\""
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fflate": "^0.8.4",
+    "globals": "^17.15.0",
+    "playwright": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
