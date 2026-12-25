@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Only committed library documents are exposed by the non-exported FileProvider.
+         ShareFilePolicy rejects .staging and any path outside documents/<id>/. -->
+    <files-path name="documents" path="documents/" />
+</paths>

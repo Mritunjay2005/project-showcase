@@ -1,0 +1,143 @@
+flowchart LR
+  %% AutoScale Notify - Stage 0 architecture diagram
+  %% Render with Mermaid CLI, GitHub, or a Mermaid-compatible viewer.
+
+  subgraph SRC["Event sources"]
+    ASG["EC2 Auto Scaling service events<br/>launch / terminate / lifecycle / instance refresh"]
+    CT["Auto Scaling API calls via CloudTrail<br/>mutating calls allowlist"]
+    EC2["EC2 Instance State-change Notification"]
+    CW_EVT["CloudWatch Alarm State Change"]
+    BUD["AWS Budgets<br/>SNS notification"]
+    CAD["Cost Anomaly Detection<br/>Anomaly Detected event"]
+  end
+
+  subgraph BUS["EventBridge default bus"]
+    R1["Rule: asg-instance-events"]
+    R2["Rule: asg-instance-refresh"]
+    R3["Rule: ec2-state-change"]
+    R4["Rule: asg-api-calls"]
+    R5["Rule: alarm-state-change"]
+    R6["Rule: cost-anomaly"]
+  end
+
+  subgraph QUEUES["SNS + SQS ingestion"]
+    INFRA_Q["SQS: infra queue"]
+    INFRA_DLQ["SQS: infra DLQ"]
+    ALARM_Q["SQS: alarms queue"]
+    ALARM_DLQ["SQS: alarms DLQ"]
+    COST_Q["SQS: cost queue"]
+    COST_DLQ["SQS: cost DLQ"]
+    BUD_TOPIC["SNS: cost-budgets topic"]
+  end
+
+  subgraph LAMBDA["Processor Lambdas - Python 3.12 arm64"]
+    INFRA_FN["infrastructure handler"]
+    ALARM_FN["alarms handler"]
+    COST_FN["cost handler"]
+    DISPATCH["dispatcher handler"]
+  end
+
+  subgraph SERVICES["Shared services"]
+    NORM["event_normalizer"]
+    DEDUPE["deduplication<br/>optional DynamoDB"]
+    TAG["tagging enrichment<br/>Tagging API / EC2 / ASG"]
+    CLASS["severity classification"]
+    ROUTER["NotificationRouter"]
+    TEMPLATES["Jinja2 HTML templates"]
+  end
+
+  subgraph PROVIDERS["Providers"]
+    EMAIL["SNS email provider"]
+    SLACK["Slack webhook provider"]
+    TEAMS["Teams Workflows provider"]
+    SMS["SNS SMS provider<br/>disabled by default"]
+  end
+
+  subgraph TARGETS["Notification targets"]
+    ALERTS_EMAIL["SNS: alerts-email topic<br/>confirmed email subscribers"]
+    SLACK_HOOK["Slack incoming webhook"]
+    TEAMS_HOOK["Teams Workflows webhook"]
+    PHONE["SMS phone numbers<br/>requires approval"]
+  end
+
+  subgraph OPS["Operations and security"]
+    OPS_TOPIC["SNS: ops-alerts topic"]
+    OPS_EMAIL["Ops email subscribers"]
+    ALARMS["7 CloudWatch ops alarms<br/>3 DLQ + 4 Lambda Errors"]
+    LOGS["CloudWatch Logs<br/>14-day retention"]
+    SSM["SSM Parameter Store SecureString<br/>Slack / Teams / SMS config"]
+    DDB["DynamoDB idempotency table<br/>optional, disabled by default"]
+    ANCHOR["SNS: cost-anomaly-anchor topic<br/>no subscriptions"]
+    GH["GitHub Actions OIDC<br/>dev/prod deploy roles"]
+    S3["S3 Terraform state bucket<br/>versioned, SSE-S3, lockfile"]
+  end
+
+  ASG --> R1
+  ASG --> R2
+  EC2 --> R3
+  CT --> R4
+  CW_EVT --> R5
+  CAD --> R6
+
+  R1 --> INFRA_Q
+  R2 --> INFRA_Q
+  R3 --> INFRA_Q
+  R4 --> INFRA_Q
+  R5 --> ALARM_Q
+  R6 --> COST_Q
+
+  BUD --> BUD_TOPIC
+  BUD_TOPIC -->|"SNS subscription, raw message"| COST_Q
+
+  INFRA_Q -->|"event source mapping<br/>ReportBatchItemFailures"| INFRA_FN
+  ALARM_Q -->|"event source mapping<br/>ReportBatchItemFailures"| ALARM_FN
+  COST_Q -->|"event source mapping<br/>ReportBatchItemFailures"| COST_FN
+
+  INFRA_Q -.->|"redrive maxReceiveCount"| INFRA_DLQ
+  ALARM_Q -.->|"redrive maxReceiveCount"| ALARM_DLQ
+  COST_Q -.->|"redrive maxReceiveCount"| COST_DLQ
+
+  INFRA_FN --> NORM
+  ALARM_FN --> NORM
+  COST_FN --> NORM
+
+  NORM --> DEDUPE
+  DEDUPE --> TAG
+  TAG --> CLASS
+  DEDUPE -.->|"when enabled"| DDB
+
+  CLASS -->|"async invoke Alert JSON"| DISPATCH
+  DISPATCH --> ROUTER
+  ROUTER --> TEMPLATES
+  ROUTER --> EMAIL
+  ROUTER --> SLACK
+  ROUTER --> TEAMS
+  ROUTER --> SMS
+
+  EMAIL --> ALERTS_EMAIL
+  SLACK --> SLACK_HOOK
+  TEAMS --> TEAMS_HOOK
+  SMS --> PHONE
+
+  DISPATCH -.->|"GetParameter decrypt"| SSM
+  ROUTER -.->|"webhook URLs and recipients"| SSM
+
+  INFRA_FN --> LOGS
+  ALARM_FN --> LOGS
+  COST_FN --> LOGS
+  DISPATCH --> LOGS
+
+  INFRA_DLQ --> ALARMS
+  ALARM_DLQ --> ALARMS
+  COST_DLQ --> ALARMS
+  INFRA_FN --> ALARMS
+  ALARM_FN --> ALARMS
+  COST_FN --> ALARMS
+  DISPATCH --> ALARMS
+
+  ALARMS -->|"alarm actions"| OPS_TOPIC
+  OPS_TOPIC --> OPS_EMAIL
+
+  CAD -.->|"IMMEDIATE subscription requires SNS subscriber"| ANCHOR
+  GH -.->|"OIDC plan/apply with approval"| S3
+  GH -.->|"deploys"| LAMBDA

@@ -1,0 +1,19 @@
+{
+  "awsAccountId": "123456789012",
+  "budgetName": "monthly-cost-budget",
+  "budgetType": "COST",
+  "budgetLimit": {
+    "amount": "5.0",
+    "unit": "USD"
+  },
+  "notificationType": "ACTUAL",
+  "threshold": 80.0,
+  "actualSpend": {
+    "amount": "4.10",
+    "unit": "USD"
+  },
+  "forecastedSpend": {
+    "amount": "5.50",
+    "unit": "USD"
+  }
+}

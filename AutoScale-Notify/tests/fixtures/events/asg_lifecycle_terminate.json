@@ -1,0 +1,22 @@
+{
+  "version": "0",
+  "id": "10000000-0000-4000-8000-000000000006",
+  "detail-type": "EC2 Instance-terminate Lifecycle Action",
+  "source": "aws.autoscaling",
+  "account": "123456789012",
+  "time": "2026-12-23T10:21:00Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:autoscaling:ap-south-1:123456789012:autoScalingGroup:11111111-2222-3333-4444-555555555555:autoScalingGroupName/example-asg"
+  ],
+  "detail": {
+    "LifecycleActionToken": "lifecycle-token-must-not-be-rendered",
+    "AutoScalingGroupName": "example-asg",
+    "LifecycleHookName": "example-terminate-hook",
+    "EC2InstanceId": "i-0123456789abcdef0",
+    "LifecycleTransition": "autoscaling:EC2_INSTANCE_TERMINATING",
+    "NotificationMetadata": "sensitive-metadata-must-not-be-rendered",
+    "Origin": "AutoScalingGroup",
+    "Destination": "EC2"
+  }
+}

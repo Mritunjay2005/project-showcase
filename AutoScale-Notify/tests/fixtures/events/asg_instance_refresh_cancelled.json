@@ -1,0 +1,16 @@
+{
+  "version": "0",
+  "id": "10000000-0000-4000-8000-000000000012",
+  "detail-type": "EC2 Auto Scaling Instance Refresh Cancelled",
+  "source": "aws.autoscaling",
+  "account": "123456789012",
+  "time": "2026-12-23T11:22:00Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:autoscaling:ap-south-1:123456789012:autoScalingGroup:11111111-2222-3333-4444-555555555555:autoScalingGroupName/example-asg"
+  ],
+  "detail": {
+    "AutoScalingGroupName": "example-asg",
+    "InstanceRefreshId": "refresh-0001"
+  }
+}

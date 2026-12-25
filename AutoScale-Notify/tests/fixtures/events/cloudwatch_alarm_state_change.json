@@ -1,0 +1,41 @@
+{
+  "version": "0",
+  "id": "10000000-0000-4000-8000-000000000019",
+  "detail-type": "CloudWatch Alarm State Change",
+  "source": "aws.cloudwatch",
+  "account": "123456789012",
+  "time": "2026-12-23T12:15:00Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:cloudwatch:ap-south-1:123456789012:alarm:autoscale-notify-prod-app-high-cpu"
+  ],
+  "detail": {
+    "alarmName": "autoscale-notify-prod-app-high-cpu",
+    "configuration": {
+      "description": "Example workload CPU alarm",
+      "metrics": [],
+      "alarmRule": "ALARM(HighCpu)",
+      "actionsEnabled": true,
+      "alarmActions": [
+        "arn:aws:sns:ap-south-1:123456789012:autoscale-notify-prod-ops-alerts"
+      ],
+      "okActions": [],
+      "insufficientDataActions": []
+    },
+    "previousState": {
+      "reason": "Threshold not crossed",
+      "timestamp": "2026-12-23T12:10:00.000+0000",
+      "value": "OK"
+    },
+    "state": {
+      "reason": "Threshold Crossed: 1 out of the last 1 datapoints [95.0] was greater than the threshold (80.0).",
+      "reasonData": "{\"version\": \"1.0\", \"threshold\": 80.0}",
+      "timestamp": "2026-12-23T12:15:00.000+0000",
+      "value": "ALARM"
+    },
+    "alarmTags": {
+      "Environment": "prod",
+      "Project": "autoscale-notify"
+    }
+  }
+}

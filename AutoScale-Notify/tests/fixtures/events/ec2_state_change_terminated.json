@@ -1,0 +1,16 @@
+{
+  "version": "0",
+  "id": "10000000-0000-4000-8000-000000000017",
+  "detail-type": "EC2 Instance State-change Notification",
+  "source": "aws.ec2",
+  "account": "123456789012",
+  "time": "2026-12-23T12:01:00Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:ec2:ap-south-1:123456789012:instance/i-0123456789abcdef0"
+  ],
+  "detail": {
+    "instance-id": "i-0123456789abcdef0",
+    "state": "terminated"
+  }
+}

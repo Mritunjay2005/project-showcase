@@ -1,0 +1,47 @@
+{
+  "version": "0",
+  "source": "aws.ce",
+  "detail-type": "Anomaly Detected",
+  "account": "123456789012",
+  "region": "us-east-1",
+  "time": "2026-12-23T13:00:00Z",
+  "resources": [
+    "arn:aws:ce::123456789012:anomalymonitor/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+  ],
+  "detail": {
+    "accountName": "example-account",
+    "anomalyId": "anomaly-0002",
+    "anomalyScore": {
+      "currentScore": 0.47,
+      "maxScore": 0.47
+    },
+    "anomalyStartDate": "2026-12-22T00:00:00Z",
+    "anomalyEndDate": "2026-12-22T23:59:59Z",
+    "dimensionValue": "Amazon Elastic Compute Cloud - Compute",
+    "feedback": "NO_FEEDBACK",
+    "impact": {
+      "maxImpact": 151.0,
+      "totalActualSpend": 1301.0,
+      "totalExpectedSpend": 300.0,
+      "totalImpact": 2.5,
+      "totalImpactPercentage": 25.0
+    },
+    "rootCauses": [
+      {
+        "linkedAccount": "123456789012",
+        "linkedAccountName": "example-account",
+        "region": "ap-south-1",
+        "service": "Amazon EC2",
+        "usageType": "BoxUsage:example",
+        "impact": {
+          "contribution": 601.0
+        }
+      }
+    ],
+    "accountId": "123456789012",
+    "monitorArn": "arn:aws:ce::123456789012:anomalymonitor/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    "monitorName": "example-services-monitor",
+    "anomalyDetailsLink": "https://console.aws.amazon.com/cost-management/home#/anomaly-detection/monitors/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/anomalies/anomaly-0001"
+  },
+  "id": "10000000-0000-4000-8000-000000000021"
+}

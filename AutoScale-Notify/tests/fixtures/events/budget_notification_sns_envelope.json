@@ -1,0 +1,12 @@
+{
+  "Type": "Notification",
+  "MessageId": "20000000-0000-4000-8000-000000000001",
+  "TopicArn": "arn:aws:sns:ap-south-1:123456789012:autoscale-notify-prod-cost-budgets",
+  "Subject": "AWS Budgets: monthly-cost-budget",
+  "Message": "{\"awsAccountId\": \"123456789012\", \"budgetName\": \"monthly-cost-budget\", \"budgetType\": \"COST\", \"budgetLimit\": {\"amount\": \"5.0\", \"unit\": \"USD\"}, \"notificationType\": \"ACTUAL\", \"threshold\": 80.0, \"actualSpend\": {\"amount\": \"4.10\", \"unit\": \"USD\"}, \"forecastedSpend\": {\"amount\": \"5.50\", \"unit\": \"USD\"}}",
+  "Timestamp": "2026-12-23T12:30:00Z",
+  "SignatureVersion": "1",
+  "Signature": "synthetic-signature-not-a-real-value",
+  "SigningCertURL": "https://sns.ap-south-1.amazonaws.com/SimpleNotificationService-example.pem",
+  "UnsubscribeURL": "https://sns.ap-south-1.amazonaws.com/?Action=Unsubscribe&SubscriptionArn=example"
+}

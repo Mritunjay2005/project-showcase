@@ -1,0 +1,31 @@
+{
+  "version": "0",
+  "id": "10000000-0000-4000-8000-000000000001",
+  "detail-type": "EC2 Instance Launch Successful",
+  "source": "aws.autoscaling",
+  "account": "123456789012",
+  "time": "2026-12-23T10:15:30Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:autoscaling:ap-south-1:123456789012:autoScalingGroup:11111111-2222-3333-4444-555555555555:autoScalingGroupName/example-asg",
+    "arn:aws:ec2:ap-south-1:123456789012:instance/i-0123456789abcdef0"
+  ],
+  "detail": {
+    "StatusCode": "InProgress",
+    "Description": "Launching a new EC2 instance: i-0123456789abcdef0",
+    "AutoScalingGroupName": "example-asg",
+    "ActivityId": "activity-0001",
+    "Details": {
+      "Availability Zone": "ap-south-1a",
+      "Subnet ID": "subnet-0123456789abcdef0"
+    },
+    "RequestId": "request-0001",
+    "StatusMessage": "",
+    "EndTime": "2026-12-23T10:15:31Z",
+    "EC2InstanceId": "i-0123456789abcdef0",
+    "StartTime": "2026-12-23T10:15:30Z",
+    "Cause": "At 2026-12-23T10:15:29Z an instance was started in response to a difference between desired and actual capacity.",
+    "Origin": "EC2",
+    "Destination": "AutoScalingGroup"
+  }
+}

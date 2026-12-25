@@ -1,0 +1,25 @@
+# AI coding agent artifacts, handoff docs and prompt files (never commit)
+**/AI_HANDOFF.md
+**/TECHNICAL_SPECIFICATION.md
+**/*MASTER_INSTRUCTION*
+**/*RECOVERY_PROMPT*
+**/*BATCH_*
+**/batch-*.md
+**/ai-prompt*
+**/prompt*.md
+**/prompt*.txt
+**/.opencode/
+**/opencode.json
+**/opencode.jsonc
+**/.claude/
+**/CLAUDE.md
+**/AGENTS.md
+**/.cursor/
+**/.cursorrules
+**/.aider*
+**/.continue/
+**/.codeium/
+**/.windsurf/
+**/.windsurfrules
+**/.copilot/
+**/.github/copilot-instructions.md
