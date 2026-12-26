@@ -10,6 +10,8 @@ import `in`.ac.soet.connect.documents.LibraryViewModel
 import `in`.ac.soet.connect.downloads.DownloadHistoryScreen
 import `in`.ac.soet.connect.downloads.DownloadHistoryViewModel
 import `in`.ac.soet.connect.settings.SettingsScreen
+import `in`.ac.soet.connect.settings.StudentProfile
+import `in`.ac.soet.connect.settings.ThemeMode
 import `in`.ac.soet.connect.website.WebsiteScreen
 import `in`.ac.soet.connect.website.WebsiteViewModel
 
@@ -20,6 +22,13 @@ fun SoetConnectNavHost(
     libraryViewModel: LibraryViewModel,
     downloadHistoryViewModel: DownloadHistoryViewModel,
     onOpenDocument: (String) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeSelected: (ThemeMode) -> Unit,
+    studentProfile: StudentProfile,
+    onSaveStudentProfile: (StudentProfile) -> Unit,
+    onClearStudentProfile: () -> Unit,
+    showAdBanner: Boolean,
+    consumeLibraryFullScreenAd: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -34,16 +43,25 @@ fun SoetConnectNavHost(
             LibraryScreen(
                 viewModel = libraryViewModel,
                 onOpenDocument = onOpenDocument,
+                showAdBanner = showAdBanner,
+                consumeLibraryFullScreenAd = consumeLibraryFullScreenAd,
             )
         }
         composable(AppDestination.History.route) {
             DownloadHistoryScreen(
                 viewModel = downloadHistoryViewModel,
                 onOpenDocument = onOpenDocument,
+                showAdBanner = showAdBanner,
             )
         }
         composable(AppDestination.Settings.route) {
-            SettingsScreen()
+            SettingsScreen(
+                themeMode = themeMode,
+                onThemeModeSelected = onThemeModeSelected,
+                profile = studentProfile,
+                onSaveProfile = onSaveStudentProfile,
+                onClearProfile = onClearStudentProfile,
+            )
         }
     }
 }

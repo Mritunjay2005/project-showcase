@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">SOET Connect</string>
 
-    <string name="tab_website">Website</string>
+    <string name="tab_website">Home</string>
     <string name="tab_library">Library</string>
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
@@ -157,11 +157,39 @@
     <string name="viewer_format_text">Text file</string>
     <string name="viewer_format_unsupported">Unsupported format</string>
 
+    <string name="library_ad_overlay_title">Advertisement</string>
+    <string name="library_ad_countdown">Closing in %1$ds</string>
+    <string name="library_ad_close">Close</string>
+    <string name="library_ad_loading">Loading advertisement…</string>
+
     <string name="settings_title">Settings</string>
-    <string name="settings_placeholder">App preferences and privacy options will appear here.\n\nSOET Connect is an independent project and is not officially affiliated with or endorsed by the institution or website unless written permission has been obtained.</string>
+    <string name="settings_theme_title">Theme Mode</string>
+    <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_theme_system">System Default (Phone Default)</string>
+    <string name="settings_profile_title">Student Profile</string>
+    <string name="settings_profile_privacy_note">Stored only on this device. All fields are optional and nothing is synced to the college website.</string>
+    <string name="settings_profile_full_name">Full Name</string>
+    <string name="settings_profile_registration">Registration / Enrollment Number</string>
+    <string name="settings_profile_phone">Contact Number (Phone)</string>
+    <string name="settings_profile_branch">Branch / Department</string>
+    <string name="settings_profile_semester_year">Semester / Year (optional)</string>
+    <string name="settings_profile_email">Email (optional)</string>
+    <string name="settings_profile_phone_invalid">Enter a valid phone number (for example, 98765 43210 or +91 98765 43210), or leave it blank.</string>
+    <string name="settings_profile_save">Save Profile</string>
+    <string name="settings_profile_clear">Clear Saved Profile</string>
+    <string name="settings_profile_saved">Profile saved on this device.</string>
+    <string name="settings_profile_cleared">Saved profile cleared from this device.</string>
+    <string name="settings_profile_clear_title">Clear saved profile?</string>
+    <string name="settings_profile_clear_message">This clears the profile fields and removes any saved student profile details from this device. You can enter them again at any time.</string>
+    <string name="settings_profile_clear_confirm">Clear</string>
+    <string name="settings_profile_clear_cancel">Cancel</string>
+    <string name="settings_credits_title">Developer Credits</string>
+    <string name="settings_disclaimer">SOET Connect is an independent project and is not officially affiliated with or endorsed by the institution or website unless written permission has been obtained.</string>
 
     <string name="developer_credits_created_by">Created by</string>
     <string name="developer_credits_support">Support</string>
+    <string name="developer_credits_special_thanks">Special thanks to %1$s</string>
     <string name="developer_credits_email_action">Email support</string>
     <string name="developer_credits_email_unavailable">No email app is available to send the support email.</string>
 

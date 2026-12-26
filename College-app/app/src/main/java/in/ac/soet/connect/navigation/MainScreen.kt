@@ -2,7 +2,6 @@ package `in`.ac.soet.connect.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,23 +16,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import `in`.ac.soet.connect.R
 import `in`.ac.soet.connect.ads.AdBannerPolicy
 import `in`.ac.soet.connect.ads.AdDisplayViewModel
-import `in`.ac.soet.connect.ads.AdMobBanner
 import `in`.ac.soet.connect.ads.AdMobConfig
 import `in`.ac.soet.connect.documents.LibraryViewModel
 import `in`.ac.soet.connect.downloads.DownloadHistoryViewModel
 import `in`.ac.soet.connect.sharing.DocumentSharingManager
-import `in`.ac.soet.connect.ui.components.DeveloperCreditsFooter
+import `in`.ac.soet.connect.settings.StudentProfile
+import `in`.ac.soet.connect.settings.ThemeMode
 import `in`.ac.soet.connect.viewer.DocumentViewerScreen
 import `in`.ac.soet.connect.viewer.DocumentViewerViewModel
 import `in`.ac.soet.connect.website.WebsiteViewModel
@@ -50,6 +49,11 @@ fun MainScreen(
     viewerViewModel: DocumentViewerViewModel,
     adDisplayViewModel: AdDisplayViewModel,
     documentSharingManager: DocumentSharingManager,
+    themeMode: ThemeMode,
+    onThemeModeSelected: (ThemeMode) -> Unit,
+    studentProfile: StudentProfile,
+    onSaveStudentProfile: (StudentProfile) -> Unit,
+    onClearStudentProfile: () -> Unit,
 ) {
     var openDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
     val closeViewer: () -> Unit = {
@@ -59,15 +63,20 @@ fun MainScreen(
 
     val activeDocumentId = openDocumentId
     val adDisplayState by adDisplayViewModel.uiState.collectAsState()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: AppDestination.Website.route
     val showAdBanner = AdBannerPolicy.shouldShowBanner(
         adsEnabled = AdMobConfig.bannerAdsEnabled,
         downloadsLoaded = adDisplayState.downloadsLoaded,
         hasActiveDownloads = adDisplayState.hasActiveDownloads,
         isDocumentOrSharingScreenOpen = activeDocumentId != null,
+        isLibraryOrHistoryScreen = currentRoute == AppDestination.Library.route ||
+            currentRoute == AppDestination.History.route,
     )
-    val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: AppDestination.Website.route
+    val consumeLibraryFullScreenAd = remember(adDisplayViewModel) {
+        { adDisplayViewModel.consumeLibraryFullScreenAd() }
+    }
 
     val navigateTo: (AppDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
@@ -100,34 +109,24 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                Column {
-                    // Non-clickable spacing and the credits footer keep the banner away from
-                    // content and the bottom navigation menu (AdMob banner placement guidance).
-                    if (showAdBanner) {
-                        AdMobBanner(
-                            modifier = Modifier.padding(vertical = 8.dp),
+                NavigationBar {
+                    AppDestination.entries.forEach { destination ->
+                        val selected = currentRoute == destination.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) {
+                                    navigateTo(destination)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(text = stringResource(destination.labelRes)) },
                         )
-                    }
-                    DeveloperCreditsFooter()
-                    NavigationBar {
-                        AppDestination.entries.forEach { destination ->
-                            val selected = currentRoute == destination.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    if (!selected) {
-                                        navigateTo(destination)
-                                    }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = destination.icon,
-                                        contentDescription = null,
-                                    )
-                                },
-                                label = { Text(text = stringResource(destination.labelRes)) },
-                            )
-                        }
                     }
                 }
             },
@@ -138,6 +137,13 @@ fun MainScreen(
                 libraryViewModel = libraryViewModel,
                 downloadHistoryViewModel = downloadHistoryViewModel,
                 onOpenDocument = { documentId -> openDocumentId = documentId },
+                themeMode = themeMode,
+                onThemeModeSelected = onThemeModeSelected,
+                studentProfile = studentProfile,
+                onSaveStudentProfile = onSaveStudentProfile,
+                onClearStudentProfile = onClearStudentProfile,
+                showAdBanner = showAdBanner,
+                consumeLibraryFullScreenAd = consumeLibraryFullScreenAd,
                 modifier = Modifier.padding(innerPadding),
             )
         }

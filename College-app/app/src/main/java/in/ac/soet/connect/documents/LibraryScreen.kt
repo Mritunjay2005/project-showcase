@@ -62,6 +62,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import `in`.ac.soet.connect.R
+import `in`.ac.soet.connect.ads.AdMobBanner
+import `in`.ac.soet.connect.ads.AdMobConfig
+import `in`.ac.soet.connect.ads.AdMobInitializer
+import `in`.ac.soet.connect.ads.LibraryFullScreenAdOverlay
 import `in`.ac.soet.connect.ui.categoryLabelRes
 import `in`.ac.soet.connect.ui.components.ErrorState
 import `in`.ac.soet.connect.ui.components.LoadingState
@@ -74,11 +78,24 @@ import `in`.ac.soet.connect.ui.components.LoadingState
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenDocument: (String) -> Unit,
+    showAdBanner: Boolean,
+    consumeLibraryFullScreenAd: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val resources = LocalResources.current
+    var showLibraryFullScreenAd by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (AdMobConfig.bannerAdsEnabled &&
+            AdMobConfig.bannerAdUnitId != null &&
+            !AdMobInitializer.failed.value &&
+            consumeLibraryFullScreenAd()
+        ) {
+            showLibraryFullScreenAd = true
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -107,55 +124,70 @@ fun LibraryScreen(
     val selectedDocument = state.documents.firstOrNull { it.id == selectedDocumentId }
     val pendingDeleteDocument = state.documents.firstOrNull { it.id == pendingDeleteId }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        LibrarySearchRow(
-            query = state.filter.query,
-            onQueryChange = viewModel::onQueryChange,
-        )
-        LibraryControlsRow(
-            sort = state.filter.sort,
-            isImporting = state.isImporting,
-            onSortSelected = viewModel::onSortSelected,
-            onImport = { importLauncher.launch(arrayOf("*/*")) },
-        )
-        CategoryFilterRow(
-            selected = state.filter.category,
-            onSelected = viewModel::onCategorySelected,
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LibrarySearchRow(
+                query = state.filter.query,
+                onQueryChange = viewModel::onQueryChange,
+            )
+            LibraryControlsRow(
+                sort = state.filter.sort,
+                isImporting = state.isImporting,
+                onSortSelected = viewModel::onSortSelected,
+                onImport = { importLauncher.launch(arrayOf("*/*")) },
+            )
+            CategoryFilterRow(
+                selected = state.filter.category,
+                onSelected = viewModel::onCategorySelected,
+            )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) {
-            when {
-                state.loadFailed -> ErrorState(
-                    title = stringResource(R.string.library_load_error_title),
-                    message = stringResource(R.string.library_load_error_message),
-                    onRetry = viewModel::retry,
-                )
-                state.isLoading -> LoadingState()
-                state.documents.isEmpty() -> LibraryEmptyState(
-                    isImporting = state.isImporting,
-                    onImport = { importLauncher.launch(arrayOf("*/*")) },
-                )
-                state.visibleDocuments.isEmpty() -> LibraryNoResultsState(
-                    onClearFilters = viewModel::clearFilters,
-                )
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(items = state.visibleDocuments, key = { it.id }) { document ->
-                        DocumentCard(
-                            document = document,
-                            onClick = { onOpenDocument(document.id) },
-                            onDetailsClick = { selectedDocumentId = document.id },
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when {
+                    state.loadFailed -> ErrorState(
+                        title = stringResource(R.string.library_load_error_title),
+                        message = stringResource(R.string.library_load_error_message),
+                        onRetry = viewModel::retry,
+                    )
+                    state.isLoading -> LoadingState()
+                    state.documents.isEmpty() -> LibraryEmptyState(
+                        isImporting = state.isImporting,
+                        onImport = { importLauncher.launch(arrayOf("*/*")) },
+                    )
+                    state.visibleDocuments.isEmpty() -> LibraryNoResultsState(
+                        onClearFilters = viewModel::clearFilters,
+                    )
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(items = state.visibleDocuments, key = { it.id }) { document ->
+                            DocumentCard(
+                                document = document,
+                                onClick = { onOpenDocument(document.id) },
+                                onDetailsClick = { selectedDocumentId = document.id },
+                            )
+                        }
                     }
                 }
             }
+
+            if (showAdBanner) {
+                // Small anchored adaptive banner at the bottom of the Library content,
+                // separated from the list and above the bottom navigation bar.
+                AdMobBanner(modifier = Modifier.padding(vertical = 8.dp))
+            }
+        }
+
+        if (showLibraryFullScreenAd) {
+            LibraryFullScreenAdOverlay(
+                onDismiss = { showLibraryFullScreenAd = false },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 

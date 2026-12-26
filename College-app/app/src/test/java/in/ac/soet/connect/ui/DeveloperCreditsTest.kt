@@ -12,6 +12,7 @@ class DeveloperCreditsTest {
     fun creditsExposeRequiredDeveloperAndSupportIdentity() {
         assertEquals("Mritunjay Tiwari", DeveloperCredits.DEVELOPER_NAME)
         assertEquals("piyushmritunjay@gmail.com", DeveloperCredits.SUPPORT_EMAIL)
+        assertEquals("Ayush Anand", DeveloperCredits.SPECIAL_THANKS_NAME)
         assertEquals("mailto:piyushmritunjay@gmail.com", DeveloperCredits.supportMailtoUri())
         assertTrue(
             DeveloperCredits.SUPPORT_EMAIL.matches(
@@ -24,11 +25,18 @@ class DeveloperCreditsTest {
     }
 
     @Test
-    fun creditsFooterIsWiredIntoNativeScreensWithoutWebsiteInjection() {
+    fun creditsSectionLivesInSettingsAndIsRemovedFromOtherNativeScreens() {
         val mainScreen = source("navigation/MainScreen.kt")
         val viewerScreen = source("viewer/DocumentViewerScreen.kt")
-        assertTrue(mainScreen.contains("DeveloperCreditsFooter()"))
-        assertTrue(viewerScreen.contains("DeveloperCreditsFooter()"))
+        val settingsScreen = source("settings/SettingsScreen.kt")
+        val section = source("ui/components/DeveloperCreditsSection.kt")
+
+        assertFalse("MainScreen must not show developer credits", mainScreen.contains("DeveloperCredits"))
+        assertFalse("Viewer must not show developer credits", viewerScreen.contains("DeveloperCredits"))
+        assertTrue("Settings must render the credits section", settingsScreen.contains("DeveloperCreditsSection()"))
+        assertTrue(section.contains("DeveloperCredits.DEVELOPER_NAME"))
+        assertTrue(section.contains("DeveloperCredits.SUPPORT_EMAIL"))
+        assertTrue(section.contains("DeveloperCredits.SPECIAL_THANKS_NAME"))
 
         val websiteFiles = listOf("website/WebsiteScreen.kt", "website/WebsiteViewModel.kt")
         websiteFiles.forEach { path ->
@@ -40,21 +48,22 @@ class DeveloperCreditsTest {
         val strings = projectFile("src/main/res/values/strings.xml").readText()
         assertTrue(strings.contains("name=\"developer_credits_created_by\">Created by<"))
         assertTrue(strings.contains("name=\"developer_credits_support\">Support<"))
+        assertTrue(strings.contains("name=\"developer_credits_special_thanks\">Special thanks to %1\$s<"))
         assertTrue(strings.contains("developer_credits_email_unavailable"))
     }
 
     @Test
     fun supportEmailUsesHeaderFreeSendToIntentWithFailureFallback() {
-        val footer = source("ui/components/DeveloperCreditsFooter.kt")
-        assertTrue(footer.contains("Intent.ACTION_SENDTO"))
-        assertTrue(footer.contains("DeveloperCredits.supportMailtoUri().toUri()"))
-        assertTrue(footer.contains("context.startActivity(intent)"))
-        assertTrue(footer.contains("ActivityNotFoundException"))
-        assertTrue(footer.contains("SecurityException"))
-        assertFalse(footer.contains("EXTRA_"))
-        assertFalse(footer.contains("setDataAndType"))
-        assertFalse(footer.contains("subject="))
-        assertFalse(footer.contains("body="))
+        val section = source("ui/components/DeveloperCreditsSection.kt")
+        assertTrue(section.contains("Intent.ACTION_SENDTO"))
+        assertTrue(section.contains("DeveloperCredits.supportMailtoUri().toUri()"))
+        assertTrue(section.contains("context.startActivity(intent)"))
+        assertTrue(section.contains("ActivityNotFoundException"))
+        assertTrue(section.contains("SecurityException"))
+        assertFalse(section.contains("EXTRA_"))
+        assertFalse(section.contains("setDataAndType"))
+        assertFalse(section.contains("subject="))
+        assertFalse(section.contains("body="))
 
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android.intent.action.SENDTO"))

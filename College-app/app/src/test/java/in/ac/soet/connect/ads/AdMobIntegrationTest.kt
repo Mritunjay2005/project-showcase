@@ -65,13 +65,23 @@ class AdMobIntegrationTest {
     }
 
     @Test
-    fun bannerVisibilityHonorsViewerDownloadsAndReadiness() {
+    fun bannerVisibilityHonorsScreenViewerDownloadsAndReadiness() {
         assertTrue(
             AdBannerPolicy.shouldShowBanner(
                 adsEnabled = true,
                 downloadsLoaded = true,
                 hasActiveDownloads = false,
                 isDocumentOrSharingScreenOpen = false,
+                isLibraryOrHistoryScreen = true,
+            ),
+        )
+        assertFalse(
+            AdBannerPolicy.shouldShowBanner(
+                adsEnabled = true,
+                downloadsLoaded = true,
+                hasActiveDownloads = false,
+                isDocumentOrSharingScreenOpen = false,
+                isLibraryOrHistoryScreen = false,
             ),
         )
         assertFalse(
@@ -80,6 +90,7 @@ class AdMobIntegrationTest {
                 downloadsLoaded = true,
                 hasActiveDownloads = false,
                 isDocumentOrSharingScreenOpen = false,
+                isLibraryOrHistoryScreen = true,
             ),
         )
         assertFalse(
@@ -88,6 +99,7 @@ class AdMobIntegrationTest {
                 downloadsLoaded = false,
                 hasActiveDownloads = false,
                 isDocumentOrSharingScreenOpen = false,
+                isLibraryOrHistoryScreen = true,
             ),
         )
         assertFalse(
@@ -96,6 +108,7 @@ class AdMobIntegrationTest {
                 downloadsLoaded = true,
                 hasActiveDownloads = true,
                 isDocumentOrSharingScreenOpen = false,
+                isLibraryOrHistoryScreen = true,
             ),
         )
         assertFalse(
@@ -104,6 +117,7 @@ class AdMobIntegrationTest {
                 downloadsLoaded = true,
                 hasActiveDownloads = false,
                 isDocumentOrSharingScreenOpen = true,
+                isLibraryOrHistoryScreen = true,
             ),
         )
 
@@ -151,18 +165,25 @@ class AdMobIntegrationTest {
     @Test
     fun bannerIsSeparatedFromContentAndControlsAndReservesLoadingSpace() {
         val mainScreen = source("navigation/MainScreen.kt")
-        val bottomBarStart = mainScreen.indexOf("bottomBar = {")
-        val bannerStart = mainScreen.indexOf("AdMobBanner(")
-        val creditsStart = mainScreen.indexOf("DeveloperCreditsFooter()")
-        val navBarStart = mainScreen.indexOf("NavigationBar {")
-        assertTrue(bottomBarStart in 0 until bannerStart)
-        assertTrue(bannerStart < creditsStart)
-        assertTrue(creditsStart < navBarStart)
-        assertTrue(mainScreen.contains("modifier = Modifier.padding(vertical = 8.dp)"))
+        val navHost = source("navigation/SoetConnectNavHost.kt")
+        assertFalse(mainScreen.contains("DeveloperCredits"))
+        assertFalse("MainScreen must not host the banner", mainScreen.contains("AdMobBanner("))
         assertTrue(mainScreen.contains("modifier = Modifier.padding(innerPadding)"))
         assertTrue(mainScreen.contains("isDocumentOrSharingScreenOpen = activeDocumentId != null"))
+        assertTrue(mainScreen.contains("currentRoute == AppDestination.Library.route"))
+        assertTrue(mainScreen.contains("currentRoute == AppDestination.History.route"))
         assertTrue(mainScreen.contains("if (activeDocumentId != null)"))
         assertTrue(mainScreen.contains("DocumentViewerScreen("))
+        assertTrue(navHost.contains("showAdBanner = showAdBanner"))
+
+        val libraryScreen = source("documents/LibraryScreen.kt")
+        val historyScreen = source("downloads/DownloadHistoryScreen.kt")
+        listOf("documents/LibraryScreen.kt" to libraryScreen, "downloads/DownloadHistoryScreen.kt" to historyScreen)
+            .forEach { (path, content) ->
+                assertTrue("$path should conditionally render the banner", content.contains("if (showAdBanner)"))
+                assertTrue("$path should render AdMobBanner", content.contains("AdMobBanner("))
+                assertTrue("$path should separate the banner", content.contains("Modifier.padding(vertical = 8.dp)"))
+            }
 
         val banner = source("ads/AdMobBanner.kt")
         assertEquals(1, Regex("""\.loadAd\(""").findAll(banner).count())
@@ -177,16 +198,21 @@ class AdMobIntegrationTest {
     }
 
     @Test
-    fun bannerIsNativeLifecycleAwareAndAbsentFromWebsiteAndViewer() {
+    fun bannerIsNativeLifecycleAwareAndAbsentFromWebsiteSettingsViewerAndSharing() {
         val mainScreen = source("navigation/MainScreen.kt")
+        val navHost = source("navigation/SoetConnectNavHost.kt")
         assertTrue(mainScreen.contains("AdBannerPolicy.shouldShowBanner"))
-        assertTrue(mainScreen.contains("if (showAdBanner)"))
-        assertTrue(mainScreen.contains("AdMobBanner("))
-        val bottomBarStart = mainScreen.indexOf("bottomBar = {")
-        val navBarStart = mainScreen.indexOf("NavigationBar {")
-        val bannerStart = mainScreen.indexOf("AdMobBanner(")
-        assertTrue(bottomBarStart in 0 until bannerStart)
-        assertTrue(bannerStart in 0 until navBarStart)
+        assertTrue(mainScreen.contains("showAdBanner = showAdBanner"))
+        assertFalse(mainScreen.contains("AdMobBanner("))
+
+        val libraryStart = navHost.indexOf("composable(AppDestination.Library.route)")
+        val historyStart = navHost.indexOf("composable(AppDestination.History.route)")
+        val settingsStart = navHost.indexOf("composable(AppDestination.Settings.route)")
+        assertTrue(libraryStart in 0 until historyStart)
+        assertTrue(historyStart in 0 until settingsStart)
+        assertTrue(navHost.substring(libraryStart, historyStart).contains("showAdBanner = showAdBanner"))
+        assertTrue(navHost.substring(historyStart, settingsStart).contains("showAdBanner = showAdBanner"))
+        assertFalse(navHost.substring(settingsStart).contains("showAdBanner"))
 
         val banner = source("ads/AdMobBanner.kt")
         assertTrue(banner.contains("getCurrentOrientationAnchoredAdaptiveBannerAdSize"))
@@ -204,6 +230,7 @@ class AdMobIntegrationTest {
             "website/WebsiteViewModel.kt",
             "website/WebsiteUiState.kt",
             "website/LinkPolicy.kt",
+            "settings/SettingsScreen.kt",
             "viewer/DocumentViewerScreen.kt",
             "sharing/DocumentSharingManager.kt",
             "sharing/ShareFilePolicy.kt",
@@ -214,6 +241,90 @@ class AdMobIntegrationTest {
                 assertFalse("$path must not reference $marker", content.contains(marker))
             }
         }
+    }
+
+    @Test
+    fun libraryFullScreenAdIsFirstOpenPerSessionMemoryOnlyWithBoundedCountdown() {
+        assertEquals(5, LIBRARY_AD_MAX_DURATION_SECONDS)
+
+        val session = LibraryAdSession()
+        assertFalse(session.hasShown)
+        assertTrue(session.consumeFirstOpen())
+        assertTrue(session.hasShown)
+        assertFalse(session.consumeFirstOpen())
+        assertFalse(session.consumeFirstOpen())
+
+        val freshSession = LibraryAdSession()
+        assertFalse(freshSession.hasShown)
+        assertTrue(freshSession.consumeFirstOpen())
+
+        val sessionSource = source("ads/LibraryAdSession.kt")
+        assertTrue(sessionSource.contains("private var consumed = false"))
+        assertTrue(sessionSource.contains("fun consumeFirstOpen(): Boolean"))
+        assertFalse(sessionSource.contains("SharedPreferences"))
+        assertFalse(sessionSource.contains("DataStore"))
+        assertFalse(sessionSource.contains("Room"))
+        assertFalse(sessionSource.contains("File"))
+        assertFalse(sessionSource.contains("firebase", ignoreCase = true))
+        assertFalse(sessionSource.contains("http", ignoreCase = true))
+
+        val viewModel = source("ads/AdDisplayViewModel.kt")
+        assertTrue(viewModel.contains("private val libraryAdSession: LibraryAdSession"))
+        assertTrue(viewModel.contains("fun consumeLibraryFullScreenAd(): Boolean = libraryAdSession.consumeFirstOpen()"))
+        assertTrue(viewModel.contains("libraryAdSession = container.libraryAdSession"))
+
+        val container = source("AppContainer.kt")
+        assertTrue(container.contains("val libraryAdSession: LibraryAdSession = LibraryAdSession()"))
+
+        val mainScreen = source("navigation/MainScreen.kt")
+        assertTrue(mainScreen.contains("consumeLibraryFullScreenAd = remember(adDisplayViewModel)"))
+        assertTrue(mainScreen.contains("{ adDisplayViewModel.consumeLibraryFullScreenAd() }"))
+        assertTrue(mainScreen.contains("consumeLibraryFullScreenAd = consumeLibraryFullScreenAd"))
+
+        val libraryScreen = source("documents/LibraryScreen.kt")
+        assertTrue(libraryScreen.contains("LaunchedEffect(Unit)"))
+        assertTrue(libraryScreen.contains("consumeLibraryFullScreenAd()"))
+        assertTrue(libraryScreen.contains("showLibraryFullScreenAd = true"))
+        assertTrue(libraryScreen.contains("if (showLibraryFullScreenAd)"))
+        assertTrue(libraryScreen.contains("LibraryFullScreenAdOverlay("))
+        assertTrue(libraryScreen.contains("onDismiss = { showLibraryFullScreenAd = false }"))
+
+        val overlay = source("ads/LibraryFullScreenAdOverlay.kt")
+        assertTrue(overlay.contains("durationSeconds: Int = LIBRARY_AD_MAX_DURATION_SECONDS"))
+        assertTrue(overlay.contains("mutableIntStateOf(durationSeconds.coerceAtLeast(0))"))
+        assertTrue(overlay.contains("while (remainingSeconds > 0)"))
+        assertTrue(overlay.contains("delay(1_000L)"))
+        assertTrue(overlay.contains("remainingSeconds -= 1"))
+        assertTrue(overlay.contains("onDismiss()"))
+        assertTrue(overlay.contains("stringResource(R.string.library_ad_countdown, remainingSeconds)"))
+        assertTrue(overlay.contains("TextButton(onClick = onDismiss)"))
+        assertTrue(overlay.contains("BackHandler(onBack = onDismiss)"))
+        assertTrue(overlay.contains("AdMobConfig.bannerAdUnitId"))
+        assertTrue(overlay.contains("AdMobConfig.bannerAdsEnabled"))
+        assertFalse(overlay.contains("ca-app-pub"))
+        assertEquals(1, Regex("""\.loadAd\(""").findAll(overlay).count())
+        assertTrue(overlay.contains("sdkReady && !sdkFailed && loadState == FullScreenAdLoadState.LOADING"))
+        assertTrue(overlay.contains("if (sdkFailed) onDismiss()"))
+        val failureHandler = overlay.substringAfter("override fun onAdFailedToLoad")
+            .substringBefore("onDispose")
+        assertTrue(failureHandler.contains("onDismiss()"))
+        assertFalse(failureHandler.contains("loadAd("))
+        assertTrue(overlay.contains("LifecycleResumeEffect(adView)"))
+        assertTrue(overlay.contains("adView.resume()"))
+        assertTrue(overlay.contains("adView.pause()"))
+        assertTrue(overlay.contains("adView.destroy()"))
+        assertTrue(overlay.contains(".fillMaxSize()"))
+
+        val navHost = source("navigation/SoetConnectNavHost.kt")
+        assertTrue(navHost.contains("consumeLibraryFullScreenAd = consumeLibraryFullScreenAd"))
+        assertFalse(source("website/WebsiteScreen.kt").contains("LibraryFullScreenAdOverlay"))
+        assertFalse(source("settings/SettingsScreen.kt").contains("LibraryFullScreenAdOverlay"))
+
+        val strings = projectFile("src/main/res/values/strings.xml").readText()
+        assertTrue(strings.contains("name=\"library_ad_overlay_title\">Advertisement<"))
+        assertTrue(strings.contains("name=\"library_ad_countdown\">Closing in %1\$ds<"))
+        assertTrue(strings.contains("name=\"library_ad_close\">Close<"))
+        assertTrue(strings.contains("name=\"library_ad_loading\">"))
     }
 
     private fun source(relativePath: String): String =

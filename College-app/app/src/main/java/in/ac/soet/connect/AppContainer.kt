@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import `in`.ac.soet.connect.ads.LibraryAdSession
 import `in`.ac.soet.connect.database.SoetDatabase
 import `in`.ac.soet.connect.documents.ContentResolverImportSource
 import `in`.ac.soet.connect.documents.DocumentRepository
@@ -17,6 +18,8 @@ import `in`.ac.soet.connect.downloads.DownloadErrorCode
 import `in`.ac.soet.connect.downloads.DownloadRepository
 import `in`.ac.soet.connect.downloads.HttpFileDownloader
 import `in`.ac.soet.connect.sharing.DocumentSharingManager
+import `in`.ac.soet.connect.settings.StudentProfilePreferences
+import `in`.ac.soet.connect.settings.ThemePreferences
 import `in`.ac.soet.connect.storage.AppStorage
 import `in`.ac.soet.connect.storage.DocumentStore
 
@@ -34,6 +37,14 @@ class AppContainer(context: Context) {
 
     val storage: AppStorage = AppStorage(appContext)
 
+    val themePreferences: ThemePreferences by lazy {
+        ThemePreferences(appContext)
+    }
+
+    val studentProfilePreferences: StudentProfilePreferences by lazy {
+        StudentProfilePreferences(appContext)
+    }
+
     val database: SoetDatabase by lazy {
         Room.databaseBuilder(appContext, SoetDatabase::class.java, SoetDatabase.NAME)
             .addMigrations(SoetDatabase.MIGRATION_1_2, SoetDatabase.MIGRATION_2_3)
@@ -50,6 +61,9 @@ class AppContainer(context: Context) {
     val downloadRepository: DownloadRepository by lazy {
         DownloadRepository(database)
     }
+
+    /** Memory-only; resets on a new app launch/process. */
+    val libraryAdSession: LibraryAdSession = LibraryAdSession()
 
     val documentRepository: DocumentRepository by lazy {
         DocumentRepository(

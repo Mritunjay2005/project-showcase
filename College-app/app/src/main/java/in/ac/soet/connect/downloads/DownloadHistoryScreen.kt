@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import `in`.ac.soet.connect.R
+import `in`.ac.soet.connect.ads.AdMobBanner
 import `in`.ac.soet.connect.documents.DocumentFormatting
 import `in`.ac.soet.connect.ui.components.ErrorState
 import `in`.ac.soet.connect.ui.components.LoadingState
@@ -49,6 +50,7 @@ import `in`.ac.soet.connect.ui.components.LoadingState
 fun DownloadHistoryScreen(
     viewModel: DownloadHistoryViewModel,
     onOpenDocument: (String) -> Unit,
+    showAdBanner: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -85,6 +87,12 @@ fun DownloadHistoryScreen(
                     }
                 }
             }
+        }
+
+        if (showAdBanner) {
+            // Small anchored adaptive banner at the bottom of the History content,
+            // separated from the list and above the bottom navigation bar.
+            AdMobBanner(modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }

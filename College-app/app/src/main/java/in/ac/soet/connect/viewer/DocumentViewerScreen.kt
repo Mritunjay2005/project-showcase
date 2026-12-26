@@ -85,7 +85,6 @@ import `in`.ac.soet.connect.documents.DocumentOrigin
 import `in`.ac.soet.connect.documents.LibraryDocument
 import `in`.ac.soet.connect.sharing.DocumentSharingManager
 import `in`.ac.soet.connect.ui.categoryLabelRes
-import `in`.ac.soet.connect.ui.components.DeveloperCreditsFooter
 import `in`.ac.soet.connect.ui.components.LoadingState
 
 /**
@@ -190,9 +189,6 @@ fun DocumentViewerScreen(
                     }
                 },
             )
-        },
-        bottomBar = {
-            DeveloperCreditsFooter()
         },
     ) { innerPadding ->
         Box(

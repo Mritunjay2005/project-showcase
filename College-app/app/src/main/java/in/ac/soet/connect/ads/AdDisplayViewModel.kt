@@ -25,7 +25,10 @@ data class AdDisplayUiState(
  * state hides the banner until the first Room emission, avoiding a request during an active
  * download already persisted on startup.
  */
-class AdDisplayViewModel(downloadRepository: DownloadRepository) : ViewModel() {
+class AdDisplayViewModel(
+    downloadRepository: DownloadRepository,
+    private val libraryAdSession: LibraryAdSession,
+) : ViewModel() {
 
     val uiState: StateFlow<AdDisplayUiState> = downloadRepository.observeAll()
         .map { items ->
@@ -45,10 +48,16 @@ class AdDisplayViewModel(downloadRepository: DownloadRepository) : ViewModel() {
             initialValue = AdDisplayUiState(),
         )
 
+    /** Returns true only for the first Library open in this app session (memory only). */
+    fun consumeLibraryFullScreenAd(): Boolean = libraryAdSession.consumeFirstOpen()
+
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                AdDisplayViewModel(container.downloadRepository)
+                AdDisplayViewModel(
+                    downloadRepository = container.downloadRepository,
+                    libraryAdSession = container.libraryAdSession,
+                )
             }
         }
     }
